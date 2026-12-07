@@ -542,6 +542,17 @@ if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("./sw.js").catch(function () {});
   });
 }
+// インストール済みアプリとして起動したときだけ、ウィンドウ幅を最小まで縮める
+// （高さは今のまま。ブラウザのタブでは何もしない。最小幅自体は Chrome 側の制限で決まる）
+(function () {
+  var standalone = window.matchMedia("(display-mode: standalone)").matches ||
+    window.matchMedia("(display-mode: window-controls-overlay)").matches ||
+    window.navigator.standalone === true;
+  if (!standalone) return;
+  window.addEventListener("load", function () {
+    try { window.resizeTo(320, window.outerHeight); } catch (e) {}
+  });
+})();
 </script>
 </body>
 </html>
