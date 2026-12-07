@@ -70,38 +70,28 @@
   .folder-btn:active { background: #2a2c33; }
 
   /* ===== データ管理ウィンドウ ===== */
-  .modal-overlay {
-    position: fixed; inset: 0;
-    background: rgba(0,0,0,.65);
-    display: flex;
-    padding: 6px; z-index: 50;
-    overflow-y: auto;
-  }
-  /* 小さいウィンドウでも全体が画面内に収まるよう compact にし、
-     収まらない場合は margin:auto の働きで上からスクロールできるようにする */
-  .modal {
-    width: 100%; max-width: 272px;
-    margin: auto;
+  /* ===== データ管理画面（画面切り替え方式） ===== */
+  .data-card {
     background: #1e2026; border: 1px solid #3a3d44; border-radius: 12px;
     padding: 10px;
   }
-  .modal .m-head { display: flex; align-items: center; margin-bottom: 4px; }
-  .modal h3 { font-size: 14px; flex: 1; }
-  .modal .m-x {
+  .data-card .m-head { display: flex; align-items: center; margin-bottom: 4px; }
+  .data-card h3 { font-size: 14px; flex: 1; }
+  .data-card .m-x {
     width: 30px; height: 30px; flex: none;
     border: 1px solid #3a3d44; border-radius: 8px;
     background: #121316; color: #ddd; font-size: 14px; cursor: pointer; line-height: 1;
   }
-  .modal p { font-size: 11px; color: #999; line-height: 1.4; margin-bottom: 8px; }
-  .modal .m-row { display: flex; gap: 8px; }
-  .modal .m-btn {
+  .data-card p { font-size: 11px; color: #999; line-height: 1.4; margin-bottom: 8px; }
+  .data-card .m-row { display: flex; gap: 8px; }
+  .data-card .m-btn {
     flex: 1; padding: 11px 0; font-size: 14px; font-weight: 700;
     border: none; border-radius: 10px; cursor: pointer; color: #fff;
   }
-  .modal .m-btn.export { background: #2f8f4e; }
-  .modal .m-btn.import { background: #2f6fed; }
-  .modal .m-status { font-size: 12px; color: #ff7b72; margin-top: 6px; }
-  .modal .m-status:empty { display: none; }
+  .data-card .m-btn.export { background: #2f8f4e; }
+  .data-card .m-btn.import { background: #2f6fed; }
+  .data-card .m-status { font-size: 12px; color: #ff7b72; margin-top: 6px; }
+  .data-card .m-status:empty { display: none; }
   .back-btn {
     border: 1px solid #3a3d44; background: #1e2026; color: #eee; border-radius: 10px;
     padding: 8px 12px; font-size: 14px; cursor: pointer;
@@ -197,12 +187,12 @@
     <div id="itemList"></div>
   </div>
 
-  <!-- データ管理ウィンドウ -->
-  <div id="dataModal" class="modal-overlay hidden">
-    <div class="modal">
+  <!-- データ管理画面 -->
+  <div id="dataView" class="hidden">
+    <div class="data-card">
       <div class="m-head">
         <h3>データ管理（JSON）</h3>
-        <button class="m-x" id="modalCloseBtn" aria-label="閉じる">✕</button>
+        <button class="m-x" id="modalCloseBtn" aria-label="戻る">✕</button>
       </div>
       <p>復元すると今の一覧は上書きされます。</p>
       <div class="m-row">
@@ -455,20 +445,21 @@ function renderList() {
 }
 
 // ---------- データ管理（JSON保存・復元） ----------
-var dataModal = document.getElementById("dataModal");
+var dataView = document.getElementById("dataView");
 var modalStatus = document.getElementById("modalStatus");
 var importFile = document.getElementById("importFile");
 
-document.getElementById("folderBtn").addEventListener("click", function () {
+function showDataView() {
   modalStatus.textContent = "";
-  dataModal.classList.remove("hidden");
-});
-document.getElementById("modalCloseBtn").addEventListener("click", function () {
-  dataModal.classList.add("hidden");
-});
-dataModal.addEventListener("click", function (e) {
-  if (e.target === dataModal) dataModal.classList.add("hidden");
-});
+  listView.classList.add("hidden");
+  dataView.classList.remove("hidden");
+}
+function closeDataView() {
+  dataView.classList.add("hidden");
+  listView.classList.remove("hidden");
+}
+document.getElementById("folderBtn").addEventListener("click", showDataView);
+document.getElementById("modalCloseBtn").addEventListener("click", closeDataView);
 
 function pad2(n) { return (n < 10 ? "0" : "") + n; }
 
@@ -485,7 +476,7 @@ document.getElementById("exportBtn").addEventListener("click", function () {
   a.click();
   document.body.removeChild(a);
   setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-  dataModal.classList.add("hidden");
+  closeDataView();
 });
 
 document.getElementById("importBtn").addEventListener("click", function () {
@@ -537,7 +528,7 @@ importFile.addEventListener("change", function () {
     currentIndex = -1;
     cancelEdit();
     renderList();
-    dataModal.classList.add("hidden");
+    closeDataView();
   };
   reader.onerror = function () {
     modalStatus.textContent = "ファイルの読み込みに失敗しました";

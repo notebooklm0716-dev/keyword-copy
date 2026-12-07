@@ -1,4 +1,4 @@
-var CACHE_NAME = "keyword-copy-v3";
+var CACHE_NAME = "keyword-copy-v4";
 var PRECACHE = [
   "./",
   "./index.html",
