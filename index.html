@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>キーワードコピー</title>
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#17181c">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+    background: #17181c;
+    color: #eee;
+    padding: 0;
+  }
+  /* 横の背景をなくし、画面幅いっぱいに広げる（ウィンドウ幅に追随） */
+  .app {
+    width: 100%;
+    background: #17181c;
+    padding: 8px;
+  }
+
+  /* ===== メイン画面 ===== */
+  .field-head { display: flex; justify-content: flex-end; margin-bottom: 4px; }
+  .gear {
+    width: 32px; height: 32px;
+    border: 1px solid #3a3d44; border-radius: 50%;
+    background: #1e2026; cursor: pointer;
+    font-size: 17px; line-height: 1; color: #bbb;
+  }
+  .gear:active { background: #2a2c33; }
+  .display {
+    background: #1e2026;
+    border: 1px solid #3a3d44;
+    border-radius: 10px;
+    min-height: 54px;
+    display: flex;
+    align-items: center; justify-content: center;
+    padding: 10px 8px;
+    text-align: center;
+  }
+  .display .kw {
+    font-size: 22px; font-weight: 700; line-height: 1.3;
+    word-break: break-all;
+  }
+  .display .kw.placeholder { font-size: 13px; font-weight: 400; color: #888; }
+  .main-btn {
+    width: 100%; margin-top: 8px;
+    padding: 12px 0;
+    font-size: 15px; font-weight: 700;
+    color: #fff; background: #2f6fed;
+    border: none; border-radius: 10px; cursor: pointer;
+  }
+  .main-btn:active { background: #245ccc; }
+
+  /* ===== リスト画面 ===== */
+  .list-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .list-head .spacer { flex: 1; }
+  .folder-btn {
+    border: 1px solid #3a3d44; background: #121316; border-radius: 10px;
+    width: 38px; height: 38px; font-size: 19px; cursor: pointer; line-height: 1;
+  }
+  .folder-btn:active { background: #2a2c33; }
+
+  /* ===== データ管理ウィンドウ ===== */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.65);
+    display: flex; align-items: center; justify-content: center;
+    padding: 10px; z-index: 50;
+  }
+  .modal {
+    width: 100%; max-width: 272px;
+    background: #1e2026; border: 1px solid #3a3d44; border-radius: 12px;
+    padding: 14px;
+  }
+  .modal h3 { font-size: 15px; margin-bottom: 6px; }
+  .modal p { font-size: 12px; color: #999; line-height: 1.5; margin-bottom: 10px; }
+  .modal .m-btn {
+    width: 100%; padding: 12px 0; font-size: 15px; font-weight: 700;
+    border: none; border-radius: 10px; cursor: pointer; color: #fff;
+    margin-bottom: 8px;
+  }
+  .modal .m-btn.export { background: #2f8f4e; }
+  .modal .m-btn.import { background: #2f6fed; }
+  .modal .m-close {
+    width: 100%; padding: 10px 0; font-size: 14px;
+    color: #ddd; background: #2a2c33; border: none; border-radius: 10px; cursor: pointer;
+  }
+  .modal .m-status { font-size: 12px; color: #ff7b72; min-height: 15px; margin-bottom: 8px; }
+  .back-btn {
+    border: 1px solid #3a3d44; background: #1e2026; color: #eee; border-radius: 10px;
+    padding: 8px 12px; font-size: 14px; cursor: pointer;
+  }
+  .list-head h2 { font-size: 17px; }
+  .form {
+    background: #1e2026; border: 1px solid #3a3d44; border-radius: 12px;
+    padding: 12px; margin-bottom: 14px;
+  }
+  .form label { display: block; font-size: 12px; color: #999; margin-bottom: 4px; }
+  .form input[type="text"] {
+    width: 100%; padding: 10px; font-size: 16px;
+    border: 1px solid #3a3d44; border-radius: 8px; margin-bottom: 10px;
+    background: #121316; color: #eee;
+  }
+  .days { display: flex; gap: 6px; margin-bottom: 12px; }
+  .days label {
+    flex: 1; text-align: center; margin: 0;
+    padding: 7px 0; font-size: 13px; color: #ccc;
+    border: 1px solid #3a3d44; border-radius: 8px; cursor: pointer;
+    background: #121316; user-select: none;
+  }
+  .days input { display: none; }
+  .days label.checked { background: #2f6fed; color: #fff; border-color: #2f6fed; font-weight: 700; }
+  .days label.sun.checked { background: #e0483e; border-color: #e0483e; }
+  .days label.sat.checked { background: #3e6ae0; border-color: #3e6ae0; }
+  .form-btns { display: flex; gap: 8px; }
+  .save-btn {
+    flex: 1; padding: 11px 0; font-size: 15px; font-weight: 700;
+    color: #fff; background: #2f8f4e; border: none; border-radius: 10px; cursor: pointer;
+  }
+  .cancel-btn {
+    padding: 11px 14px; font-size: 15px;
+    color: #ddd; background: #2a2c33; border: none; border-radius: 10px; cursor: pointer;
+  }
+  .form .err { color: #ff7b72; font-size: 12px; margin-top: 8px; min-height: 15px; }
+  .item {
+    background: #1e2026; border: 1px solid #3a3d44; border-radius: 12px;
+    padding: 10px 12px; margin-bottom: 8px;
+    display: flex; align-items: center; gap: 8px;
+    cursor: pointer;
+  }
+  .item:active { background: #2a2c33; }
+  .item .body { flex: 1; min-width: 0; }
+  .item .kw { font-size: 16px; font-weight: 600; word-break: break-all; }
+  .item .dow { font-size: 12px; color: #999; margin-top: 2px; }
+  .item .dow .sun { color: #ff7b72; }
+  .item .dow .sat { color: #7aa2ff; }
+  .mini-btn {
+    border: 1px solid #3a3d44; background: #121316; color: #ddd; border-radius: 8px;
+    padding: 7px 10px; font-size: 13px; cursor: pointer; white-space: nowrap;
+  }
+  .mini-btn.del { color: #ff7b72; border-color: #6e3532; }
+  .empty { text-align: center; color: #888; font-size: 14px; padding: 20px 0; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- メイン画面 -->
+  <div id="mainView">
+    <div class="field-head">
+      <button class="gear" id="gearBtn" title="キーワード一覧・設定" aria-label="設定">⚙</button>
+    </div>
+    <div class="display">
+      <div class="kw placeholder" id="displayKw">キーワード表示欄</div>
+    </div>
+    <button class="main-btn" id="nextBtn">キーワードコピー</button>
+  </div>
+
+  <!-- リスト画面 -->
+  <div id="listView" class="hidden">
+    <div class="list-head">
+      <button class="back-btn" id="backBtn">← 戻る</button>
+      <h2>キーワード一覧</h2>
+      <div class="spacer"></div>
+      <button class="folder-btn" id="folderBtn" title="JSONで保存・復元" aria-label="データ管理">📁</button>
+    </div>
+
+    <div class="form">
+      <label for="kwInput">キーワード</label>
+      <input type="text" id="kwInput" placeholder="キーワードを入力" autocomplete="off">
+      <label>曜日（複数可）</label>
+      <div class="days" id="dayChecks"></div>
+      <div class="form-btns">
+        <button class="save-btn" id="saveBtn">登録</button>
+        <button class="cancel-btn hidden" id="cancelEditBtn">取消</button>
+      </div>
+      <div class="err" id="formErr"></div>
+    </div>
+
+    <div id="itemList"></div>
+  </div>
+
+  <!-- データ管理ウィンドウ -->
+  <div id="dataModal" class="modal-overlay hidden">
+    <div class="modal">
+      <h3>データ管理（JSON）</h3>
+      <p>登録したキーワード一覧を JSONファイルに保存したり、保存したファイルから復元できます。復元すると今の一覧は上書きされます。</p>
+      <button class="m-btn export" id="exportBtn">保存（JSONを書き出す）</button>
+      <button class="m-btn import" id="importBtn">復元（JSONを読み込む）</button>
+      <input type="file" id="importFile" accept=".json,application/json" class="hidden">
+      <div class="m-status" id="modalStatus"></div>
+      <button class="m-close" id="modalCloseBtn">閉じる</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+"use strict";
+var STORAGE_KEY = "kwRotation.v1";
+var DAY_NAMES = ["日", "月", "火", "水", "木", "金", "土"];
+
+// ---------- データ ----------
+function loadItems() {
+  try {
+    var raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return [];
+    var arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(function (it) {
+      return it && typeof it.keyword === "string" && Array.isArray(it.days);
+    });
+  } catch (e) { return []; }
+}
+function saveItems() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); } catch (e) {}
+}
+var items = loadItems();
+var editingId = null;
+var currentIndex = -1;
+var currentOrder = [];
+
+// ---------- 表示順 ----------
+// 今日の曜日から遡る: 昨日、一昨日、…、最後に今日。
+// 例) 今日が月曜(1) → [日(0), 土(6), 金(5), 木(4), 水(3), 火(2), 月(1)]
+function weekdayPriority(today) {
+  var order = [];
+  for (var back = 1; back <= 6; back++) {
+    order.push(((today - back) % 7 + 7) % 7);
+  }
+  order.push(today);
+  return order;
+}
+// 優先曜日のグループ順に並べ、複数曜日に登録されたキーワードは最初の出現位置だけ残す
+function buildOrder(today, list) {
+  var priority = weekdayPriority(today);
+  var seen = {};
+  var result = [];
+  priority.forEach(function (day) {
+    list.forEach(function (it) {
+      if (it.days.indexOf(day) >= 0 && !seen[it.id]) {
+        seen[it.id] = true;
+        result.push({ item: it, viaDay: day });
+      }
+    });
+  });
+  return result;
+}
+
+// ---------- メイン画面 ----------
+var displayKw = document.getElementById("displayKw");
+
+function copyText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return fallbackCopy(text); });
+  }
+  return Promise.resolve(fallbackCopy(text));
+}
+function fallbackCopy(text) {
+  try {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = document.execCommand("copy");
+    document.body.removeChild(ta);
+    return ok;
+  } catch (e) { return false; }
+}
+
+document.getElementById("nextBtn").addEventListener("click", function () {
+  var today = new Date().getDay();
+  currentOrder = buildOrder(today, items);
+  if (currentOrder.length === 0) {
+    displayKw.textContent = "キーワードが登録されていません";
+    displayKw.classList.add("placeholder");
+    return;
+  }
+  currentIndex = (currentIndex + 1) % currentOrder.length;
+  var entry = currentOrder[currentIndex];
+  displayKw.textContent = entry.item.keyword;
+  displayKw.classList.remove("placeholder");
+  copyText(entry.item.keyword);
+});
+
+// ---------- 画面切替 ----------
+var mainView = document.getElementById("mainView");
+var listView = document.getElementById("listView");
+document.getElementById("gearBtn").addEventListener("click", function () {
+  mainView.classList.add("hidden");
+  listView.classList.remove("hidden");
+  renderList();
+});
+document.getElementById("backBtn").addEventListener("click", function () {
+  cancelEdit();
+  listView.classList.add("hidden");
+  mainView.classList.remove("hidden");
+  currentIndex = -1; // 戻ったら先頭から
+});
+
+// ---------- リスト画面 ----------
+var dayChecks = document.getElementById("dayChecks");
+DAY_NAMES.forEach(function (name, i) {
+  var label = document.createElement("label");
+  if (i === 0) label.className = "sun";
+  if (i === 6) label.className = "sat";
+  var input = document.createElement("input");
+  input.type = "checkbox"; input.value = i;
+  input.addEventListener("change", function () {
+    label.classList.toggle("checked", input.checked);
+  });
+  label.appendChild(input);
+  label.appendChild(document.createTextNode(name));
+  dayChecks.appendChild(label);
+});
+
+function getCheckedDays() {
+  var days = [];
+  dayChecks.querySelectorAll("input").forEach(function (input) {
+    if (input.checked) days.push(Number(input.value));
+  });
+  return days;
+}
+function setCheckedDays(days) {
+  dayChecks.querySelectorAll("label").forEach(function (label) {
+    var input = label.querySelector("input");
+    input.checked = days.indexOf(Number(input.value)) >= 0;
+    label.classList.toggle("checked", input.checked);
+  });
+}
+
+var kwInput = document.getElementById("kwInput");
+var formErr = document.getElementById("formErr");
+var saveBtn = document.getElementById("saveBtn");
+var cancelEditBtn = document.getElementById("cancelEditBtn");
+
+saveBtn.addEventListener("click", function () {
+  var keyword = kwInput.value.trim();
+  var days = getCheckedDays();
+  if (!keyword) { formErr.textContent = "キーワードを入力してください"; return; }
+  if (days.length === 0) { formErr.textContent = "曜日を1つ以上選んでください"; return; }
+  var duplicated = items.some(function (it) {
+    return it.keyword === keyword && it.id !== editingId;
+  });
+  if (duplicated) { formErr.textContent = "そのキーワードは既に登録されています"; return; }
+  formErr.textContent = "";
+  if (editingId) {
+    items.forEach(function (it) {
+      if (it.id === editingId) { it.keyword = keyword; it.days = days; }
+    });
+    cancelEdit();
+  } else {
+    items.push({ id: "k" + Date.now().toString(36) + Math.floor(Math.random() * 1000), keyword: keyword, days: days });
+    kwInput.value = "";
+    setCheckedDays([]);
+  }
+  saveItems();
+  currentIndex = -1;
+  renderList();
+});
+
+function cancelEdit() {
+  editingId = null;
+  kwInput.value = "";
+  setCheckedDays([]);
+  formErr.textContent = "";
+  saveBtn.textContent = "登録";
+  cancelEditBtn.classList.add("hidden");
+}
+cancelEditBtn.addEventListener("click", cancelEdit);
+
+function startEdit(id) {
+  var target = null;
+  items.forEach(function (it) { if (it.id === id) target = it; });
+  if (!target) return;
+  editingId = id;
+  kwInput.value = target.keyword;
+  setCheckedDays(target.days);
+  formErr.textContent = "";
+  saveBtn.textContent = "変更を保存";
+  cancelEditBtn.classList.remove("hidden");
+  kwInput.focus();
+}
+
+function deleteItem(id) {
+  items = items.filter(function (it) { return it.id !== id; });
+  if (editingId === id) cancelEdit();
+  saveItems();
+  currentIndex = -1;
+  renderList();
+}
+
+function renderList() {
+  var listEl = document.getElementById("itemList");
+  listEl.innerHTML = "";
+  if (items.length === 0) {
+    var empty = document.createElement("div");
+    empty.className = "empty";
+    empty.textContent = "まだ登録がありません";
+    listEl.appendChild(empty);
+    return;
+  }
+  items.forEach(function (it) {
+    var row = document.createElement("div");
+    row.className = "item";
+    var body = document.createElement("div");
+    body.className = "body";
+    var kw = document.createElement("div");
+    kw.className = "kw";
+    kw.textContent = it.keyword;
+    var dow = document.createElement("div");
+    dow.className = "dow";
+    var sorted = it.days.slice().sort(function (a, b) { return a - b; });
+    sorted.forEach(function (d, idx) {
+      var span = document.createElement("span");
+      if (d === 0) span.className = "sun";
+      if (d === 6) span.className = "sat";
+      span.textContent = DAY_NAMES[d];
+      dow.appendChild(span);
+      if (idx < sorted.length - 1) dow.appendChild(document.createTextNode("・"));
+    });
+    body.appendChild(kw); body.appendChild(dow);
+    var delBtn = document.createElement("button");
+    delBtn.className = "mini-btn del"; delBtn.textContent = "削除";
+    delBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      deleteItem(it.id);
+    });
+    row.appendChild(body); row.appendChild(delBtn);
+    row.addEventListener("click", function () { startEdit(it.id); });
+    listEl.appendChild(row);
+  });
+}
+
+// ---------- データ管理（JSON保存・復元） ----------
+var dataModal = document.getElementById("dataModal");
+var modalStatus = document.getElementById("modalStatus");
+var importFile = document.getElementById("importFile");
+
+document.getElementById("folderBtn").addEventListener("click", function () {
+  modalStatus.textContent = "";
+  dataModal.classList.remove("hidden");
+});
+document.getElementById("modalCloseBtn").addEventListener("click", function () {
+  dataModal.classList.add("hidden");
+});
+dataModal.addEventListener("click", function (e) {
+  if (e.target === dataModal) dataModal.classList.add("hidden");
+});
+
+function pad2(n) { return (n < 10 ? "0" : "") + n; }
+
+document.getElementById("exportBtn").addEventListener("click", function () {
+  var now = new Date();
+  var fname = "keyword_backup_" + now.getFullYear() + "-" + pad2(now.getMonth() + 1) + "-" + pad2(now.getDate()) +
+    "-" + pad2(now.getHours()) + "-" + pad2(now.getMinutes()) + ".json";
+  var blob = new Blob([JSON.stringify(items, null, 2)], { type: "application/json" });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = fname;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  dataModal.classList.add("hidden");
+});
+
+document.getElementById("importBtn").addEventListener("click", function () {
+  importFile.value = "";
+  importFile.click();
+});
+
+importFile.addEventListener("change", function () {
+  var file = importFile.files && importFile.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function () {
+    var parsed;
+    try {
+      parsed = JSON.parse(reader.result);
+    } catch (e) {
+      modalStatus.textContent = "JSONファイルとして読み取れませんでした";
+      return;
+    }
+    var arr = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.items) ? parsed.items : null);
+    if (!arr) {
+      modalStatus.textContent = "キーワード一覧の形式ではありませんでした";
+      return;
+    }
+    var cleaned = [];
+    arr.forEach(function (it, idx) {
+      if (!it || typeof it.keyword !== "string" || !it.keyword.trim() || !Array.isArray(it.days)) return;
+      var days = [];
+      it.days.forEach(function (d) {
+        d = Number(d);
+        if (d >= 0 && d <= 6 && days.indexOf(d) < 0) days.push(d);
+      });
+      if (days.length === 0) return;
+      var kwTrim = it.keyword.trim();
+      if (cleaned.some(function (c) { return c.keyword === kwTrim; })) return; // 重複キーワードは取り込まない
+      cleaned.push({
+        id: (typeof it.id === "string" && it.id) ? it.id : "k" + Date.now().toString(36) + idx,
+        keyword: kwTrim,
+        days: days
+      });
+    });
+    if (cleaned.length === 0) {
+      modalStatus.textContent = "復元できるキーワードがありませんでした";
+      return;
+    }
+    if (!confirm("今の一覧（" + items.length + "件）を、ファイルの内容（" + cleaned.length + "件）で上書きしますか？")) return;
+    items = cleaned;
+    saveItems();
+    currentIndex = -1;
+    cancelEdit();
+    renderList();
+    dataModal.classList.add("hidden");
+  };
+  reader.onerror = function () {
+    modalStatus.textContent = "ファイルの読み込みに失敗しました";
+  };
+  reader.readAsText(file);
+});
+
+</script>
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("./sw.js").catch(function () {});
+  });
+}
+</script>
+</body>
+</html>
